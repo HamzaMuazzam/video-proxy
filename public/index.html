@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HLS Video Stream Proxy</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto 30px;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #555;
+            font-size: 0.9em;
+        }
+
+        input[type="text"] {
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 300px;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .info-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .info-panel h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .info-panel p {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .url-display {
+            background: #e9ecef;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            word-break: break-all;
+            margin: 10px 0;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            input[type="text"] {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎥 HLS Video Stream Proxy</h1>
+        
+        <div class="video-container">
+            <video id="videoPlayer" controls preload="metadata">
+                <p>Your browser doesn't support HTML5 video.</p>
+            </video>
+        </div>
+
+        <div class="controls">
+            <div class="input-group">
+                <label for="streamUrl">Stream URL:</label>
+                <input type="text" id="streamUrl" placeholder="Enter your HLS stream URL" 
+                       value="https://iptv.homenet.com.pk/v/QCZ86p6-0oo_0.m3u8">
+            </div>
+            <div class="input-group">
+                <button id="loadStream" onclick="loadStream()">Load Stream</button>
+                <button id="stopStream" onclick="stopStream()" disabled>Stop Stream</button>
+            </div>
+        </div>
+
+        <div id="status" class="status" style="display: none;"></div>
+
+        <div class="info-panel">
+            <h3>📋 How to use:</h3>
+            <p>1. Enter your HLS stream URL in the input field above</p>
+            <p>2. Click "Load Stream" to start playing the video</p>
+            <p>3. The proxy server will handle CORS issues automatically</p>
+            <p>4. Use the video controls to pause, seek, or adjust volume</p>
+            
+            <h3>🔗 Proxied URL:</h3>
+            <div id="proxiedUrl" class="url-display">No stream loaded</div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script>
+        let hls = null;
+        const video = document.getElementById('videoPlayer');
+        const streamUrlInput = document.getElementById('streamUrl');
+        const loadButton = document.getElementById('loadStream');
+        const stopButton = document.getElementById('stopStream');
+        const statusDiv = document.getElementById('status');
+        const proxiedUrlDiv = document.getElementById('proxiedUrl');
+
+        function showStatus(message, type = 'info') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+
+        function hideStatus() {
+            statusDiv.style.display = 'none';
+        }
+
+        function loadStream() {
+            const streamUrl = streamUrlInput.value.trim();
+            
+            if (!streamUrl) {
+                showStatus('Please enter a stream URL', 'error');
+                return;
+            }
+
+            // Extract filename from the URL
+            const urlParts = streamUrl.split('/');
+            const filename = urlParts[urlParts.length - 1];
+            
+            if (!filename.endsWith('.m3u8')) {
+                showStatus('Please enter a valid .m3u8 HLS playlist URL', 'error');
+                return;
+            }
+
+            // Create proxied URL
+            const proxiedUrl = `/proxy/playlist/${filename}`;
+            proxiedUrlDiv.textContent = `${window.location.origin}${proxiedUrl}`;
+
+            showStatus('Loading stream...', 'info');
+            loadButton.disabled = true;
+            stopButton.disabled = false;
+
+            // Clean up existing HLS instance
+            if (hls) {
+                hls.destroy();
+                hls = null;
+            }
+
+            // Check if browser supports HLS natively
+            if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                // Native HLS support (Safari)
+                video.src = proxiedUrl;
+                video.addEventListener('loadstart', () => {
+                    showStatus('Stream loaded successfully!', 'success');
+                });
+                video.addEventListener('error', (e) => {
+                    showStatus(`Error loading stream: ${e.message || 'Unknown error'}`, 'error');
+                    loadButton.disabled = false;
+                    stopButton.disabled = true;
+                });
+            } else if (Hls.isSupported()) {
+                // HLS.js support (Chrome, Firefox, etc.)
+                hls = new Hls({
+                    debug: false,
+                    enableWorker: true,
+                    lowLatencyMode: false,
+                    backBufferLength: 30,
+                    maxBufferLength: 60,
+                    maxMaxBufferLength: 120,
+                    liveSyncDurationCount: 3,
+                    liveMaxLatencyDurationCount: 5,
+                    startLevel: -1,
+                    capLevelToPlayerSize: true,
+                    testBandwidth: false,
+                    progressive: false,
+                    lowLatencyMode: false
+                });
+                
+                hls.loadSource(proxiedUrl);
+                hls.attachMedia(video);
+
+                hls.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
+                    console.log('Manifest parsed:', data);
+                    showStatus('Stream loaded successfully!', 'success');
+                    
+                    // Try to start playing after a short delay
+                    setTimeout(() => {
+                        if (video.paused) {
+                            console.log('Attempting to start playback...');
+                            video.play().catch(e => {
+                                console.log('Auto-play failed, user interaction required:', e);
+                            });
+                        }
+                    }, 1000);
+                });
+
+                hls.on(Hls.Events.LEVEL_LOADED, (event, data) => {
+                    console.log('Level loaded:', data);
+                });
+
+                hls.on(Hls.Events.FRAG_LOADED, (event, data) => {
+                    console.log('Fragment loaded:', data);
+                });
+
+                hls.on(Hls.Events.FRAG_PARSED, (event, data) => {
+                    console.log('Fragment parsed:', data);
+                });
+
+                hls.on(Hls.Events.BUFFER_APPENDED, (event, data) => {
+                    console.log('Buffer appended:', data);
+                });
+
+                hls.on(Hls.Events.ERROR, (event, data) => {
+                    console.error('HLS Error:', data);
+                    if (data.fatal) {
+                        switch (data.type) {
+                            case Hls.ErrorTypes.NETWORK_ERROR:
+                                showStatus('Network error occurred while loading stream', 'error');
+                                break;
+                            case Hls.ErrorTypes.MEDIA_ERROR:
+                                showStatus('Media error occurred while playing stream', 'error');
+                                break;
+                            default:
+                                showStatus(`Fatal error: ${data.details}`, 'error');
+                                break;
+                        }
+                        loadButton.disabled = false;
+                        stopButton.disabled = true;
+                    } else {
+                        console.warn('Non-fatal HLS error:', data);
+                    }
+                });
+            } else {
+                showStatus('Your browser does not support HLS streaming', 'error');
+                loadButton.disabled = false;
+                stopButton.disabled = true;
+            }
+        }
+
+        function stopStream() {
+            if (hls) {
+                hls.destroy();
+                hls = null;
+            }
+            
+            video.src = '';
+            video.load();
+            
+            loadButton.disabled = false;
+            stopButton.disabled = true;
+            proxiedUrlDiv.textContent = 'No stream loaded';
+            hideStatus();
+        }
+
+        // Handle video events
+        video.addEventListener('loadstart', () => {
+            console.log('Video load started');
+        });
+
+        video.addEventListener('loadedmetadata', () => {
+            console.log('Video metadata loaded');
+        });
+
+        video.addEventListener('loadeddata', () => {
+            console.log('Video data loaded');
+        });
+
+        video.addEventListener('canplay', () => {
+            console.log('Video can start playing');
+        });
+
+        video.addEventListener('canplaythrough', () => {
+            console.log('Video can play through');
+        });
+
+        video.addEventListener('waiting', () => {
+            console.log('Video is waiting for data');
+        });
+
+        video.addEventListener('playing', () => {
+            console.log('Video is playing');
+        });
+
+        video.addEventListener('error', (e) => {
+            console.error('Video error:', e);
+        });
+
+        // Auto-load the default stream on page load
+        window.addEventListener('load', () => {
+            console.log('Page loaded, ready to stream');
+        });
+    </script>
+</body>
+</html>
