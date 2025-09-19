@@ -3,6 +3,7 @@ const cors = require('cors');
 const axios = require('axios');
 const morgan = require('morgan');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -17,8 +18,22 @@ app.use(cors({
 app.use(morgan('combined'));
 app.use(express.static('public'));
 
-// Base URL for the streaming server
-const STREAMING_BASE_URL = 'https://iptv.homenet.com.pk';
+// Base URLs for different streaming servers
+const STREAMING_BASE_URLS = {
+  'iptv.homenet.com.pk': 'https://iptv.homenet.com.pk',
+  'live.incableinternet.com': 'https://live.incableinternet.com'
+};
+
+// Load channels data
+const loadChannelsData = () => {
+  try {
+    const data = fs.readFileSync(path.join(__dirname, 'data', 'channels.json'), 'utf8');
+    return JSON.parse(data);
+  } catch (error) {
+    console.error('Error loading channels data:', error);
+    return { channels: [], settings: {} };
+  }
+};
 
 // Handle preflight OPTIONS requests
 app.options('*', (req, res) => {
@@ -38,7 +53,15 @@ app.get('/proxy/playlist/:filename', async (req, res) => {
       return res.status(400).json({ error: 'This endpoint only handles .m3u8 files' });
     }
     
-    const playlistUrl = `${STREAMING_BASE_URL}/v/${filename}`;
+    // Determine the base URL based on the filename pattern
+    let baseUrl;
+    if (filename.includes('QCZ86p6-0oo') || filename.includes('LqwCElBS83g') || filename.includes('ygickIkmXhM')) {
+      baseUrl = STREAMING_BASE_URLS['live.incableinternet.com'];
+    } else {
+      baseUrl = STREAMING_BASE_URLS['iptv.homenet.com.pk'];
+    }
+    
+    const playlistUrl = `${baseUrl}/v/${filename}`;
     
     console.log(`Fetching playlist: ${playlistUrl}`);
     
@@ -63,13 +86,13 @@ app.get('/proxy/playlist/:filename', async (req, res) => {
     
     // Replace regular segment filenames (lines that are just filenames)
     playlistContent = playlistContent.replace(
-      /^([^#\s][^\s]*\.m4s)$/gm,
+      /^([^#\s][^\s]*\.(m4s|ts))$/gm,
       '/proxy/segment/$1'
     );
     
     // Also replace any full URLs if they exist
     playlistContent = playlistContent.replace(
-      /(https:\/\/iptv\.homenet\.com\.pk\/v\/[^\s]+\.m4s)/g,
+      /(https:\/\/[^\/]+\/v\/[^\s]+\.(m4s|ts))/g,
       (match) => {
         const segmentFilename = match.split('/').pop();
         return `/proxy/segment/${segmentFilename}`;
@@ -98,17 +121,25 @@ app.get('/proxy/playlist/:filename', async (req, res) => {
   }
 });
 
-// Proxy endpoint for video segments (.m4s files)
+// Proxy endpoint for video segments (.m4s and .ts files)
 app.get('/proxy/segment/:filename', async (req, res) => {
   try {
     const { filename } = req.params;
     
-    // Only handle .m4s files in this endpoint
-    if (!filename.endsWith('.m4s')) {
-      return res.status(400).json({ error: 'This endpoint only handles .m4s files' });
+    // Handle both .m4s and .ts files
+    if (!filename.endsWith('.m4s') && !filename.endsWith('.ts')) {
+      return res.status(400).json({ error: 'This endpoint only handles .m4s and .ts files' });
     }
     
-    const segmentUrl = `${STREAMING_BASE_URL}/v/${filename}`;
+    // Determine the base URL based on the filename pattern
+    let baseUrl;
+    if (filename.includes('QCZ86p6-0oo') || filename.includes('LqwCElBS83g') || filename.includes('ygickIkmXhM')) {
+      baseUrl = STREAMING_BASE_URLS['live.incableinternet.com'];
+    } else {
+      baseUrl = STREAMING_BASE_URLS['iptv.homenet.com.pk'];
+    }
+    
+    const segmentUrl = `${baseUrl}/v/${filename}`;
     
     console.log(`Fetching segment: ${segmentUrl}`);
     
@@ -124,8 +155,9 @@ app.get('/proxy/segment/:filename', async (req, res) => {
     });
 
     // Set appropriate headers for video segments
+    const contentType = filename.endsWith('.ts') ? 'video/mp2t' : 'video/mp4';
     res.set({
-      'Content-Type': 'video/mp4',
+      'Content-Type': contentType,
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET',
       'Access-Control-Allow-Headers': 'Range',
@@ -158,6 +190,17 @@ app.get('/proxy/segment/:filename', async (req, res) => {
   }
 });
 
+// API endpoint to get channels data
+app.get('/api/channels', (req, res) => {
+  try {
+    const channelsData = loadChannelsData();
+    res.json(channelsData);
+  } catch (error) {
+    console.error('Error fetching channels:', error);
+    res.status(500).json({ error: 'Failed to load channels data' });
+  }
+});
+
 // Health check endpoint
 app.get('/health', (req, res) => {
   res.json({ 
@@ -184,6 +227,6 @@ app.use((error, req, res, next) => {
 // Start server
 app.listen(PORT, () => {
   console.log(`🚀 Video proxy server running on http://localhost:${PORT}`);
-  console.log(`📺 Proxying streams from: ${STREAMING_BASE_URL}`);
+  console.log(`📺 Proxying streams from multiple sources`);
   console.log(`🔗 Access your video at: http://localhost:${PORT}`);
 });

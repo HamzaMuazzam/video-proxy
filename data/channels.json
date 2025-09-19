@@ -1,0 +1,82 @@
+{
+  "channels": [
+    {
+      "id": "ptv-sports",
+      "name": "PTV Sports",
+      "description": "Pakistan Television Sports Channel",
+      "logo": "🏏",
+      "defaultQuality": "720p",
+      "qualities": [
+        {
+          "label": "480p",
+          "value": "480p",
+          "url": "https://live.incableinternet.com/v/QCZ86p6-0oo_1.m3u8"
+        },
+        {
+          "label": "720p",
+          "value": "720p", 
+          "url": "https://live.incableinternet.com/v/QCZ86p6-0oo_0.m3u8"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "atv-sports",
+      "name": "ATV Sports",
+      "description": "Aaj TV Sports Channel",
+      "logo": "⚽",
+      "defaultQuality": "1080p",
+      "qualities": [
+        {
+          "label": "480p",
+          "value": "480p",
+          "url": "https://live.incableinternet.com/v/LqwCElBS83g_2.m3u8"
+        },
+        {
+          "label": "720p",
+          "value": "720p",
+          "url": "https://live.incableinternet.com/v/LqwCElBS83g_1.m3u8"
+        },
+        {
+          "label": "1080p",
+          "value": "1080p",
+          "url": "https://live.incableinternet.com/v/LqwCElBS83g_0.m3u8"
+        }
+      ],
+      "isDefault": false
+    },
+    {
+      "id": "ten-sports",
+      "name": "Ten Sports",
+      "description": "Ten Sports Channel",
+      "logo": "🏆",
+      "defaultQuality": "1080p",
+      "qualities": [
+        {
+          "label": "480p",
+          "value": "480p",
+          "url": "https://live.incableinternet.com/v/ygickIkmXhM_2.m3u8"
+        },
+        {
+          "label": "720p",
+          "value": "720p",
+          "url": "https://live.incableinternet.com/v/ygickIkmXhM_1.m3u8"
+        },
+        {
+          "label": "1080p",
+          "value": "1080p",
+          "url": "https://live.incableinternet.com/v/ygickIkmXhM_0.m3u8"
+        }
+      ],
+      "isDefault": false
+    }
+  ],
+  "settings": {
+    "autoStart": true,
+    "defaultVolume": 0.8,
+    "enablePIP": true,
+    "enableFullscreen": true,
+    "enableSpeedControl": true,
+    "enableQualitySwitch": true
+  }
+}
