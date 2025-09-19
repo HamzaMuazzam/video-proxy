@@ -151,6 +151,16 @@
             font-size: 14px;
         }
 
+        .quality-display {
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
         .fullscreen-btn, .pip-btn {
             background: #6c757d;
             color: white;
@@ -405,6 +415,7 @@
                             <select id="qualitySelect" class="control-select">
                                 <option value="">Auto</option>
                             </select>
+                            <span id="currentQualityDisplay" class="quality-display"></span>
                         </div>
                         
                         <button id="pipBtn" class="pip-btn">Picture-in-Picture</button>
@@ -445,6 +456,7 @@
                 this.timeDisplay = document.getElementById('timeDisplay');
                 this.speedSelect = document.getElementById('speedSelect');
                 this.qualitySelect = document.getElementById('qualitySelect');
+                this.currentQualityDisplay = document.getElementById('currentQualityDisplay');
                 this.pipBtn = document.getElementById('pipBtn');
                 this.fullscreenBtn = document.getElementById('fullscreenBtn');
                 this.channelList = document.getElementById('channelList');
@@ -515,6 +527,7 @@
 
             loadChannel(channel) {
                 this.currentChannel = channel;
+                this.currentQuality = channel.defaultQuality;
                 this.updateChannelSelection();
                 this.updateQualityOptions();
                 
@@ -548,6 +561,16 @@
                 
                 // Set default quality
                 this.qualitySelect.value = this.currentChannel.defaultQuality;
+                this.updateQualityDisplay();
+            }
+
+            updateQualityDisplay() {
+                if (this.currentQuality) {
+                    this.currentQualityDisplay.textContent = this.currentQuality;
+                    this.currentQualityDisplay.style.display = 'inline-block';
+                } else {
+                    this.currentQualityDisplay.style.display = 'none';
+                }
             }
 
             loadStream(url) {
@@ -557,6 +580,9 @@
                 // Extract filename from URL
                 const filename = url.split('/').pop();
                 const proxiedUrl = `/proxy/playlist/${filename}`;
+                
+                console.log(`Loading stream: ${url}`);
+                console.log(`Proxied URL: ${proxiedUrl}`);
                 
                 // Clean up existing HLS instance
                 if (this.hls) {
@@ -600,21 +626,19 @@
             }
 
             changeQuality(quality) {
-                if (!this.hls || !quality) return;
+                if (!quality || !this.currentChannel) return;
                 
-                const levels = this.hls.levels;
-                const targetLevel = levels.findIndex(level => {
-                    const height = level.height;
-                    if (quality === '480p') return height <= 480;
-                    if (quality === '720p') return height > 480 && height <= 720;
-                    if (quality === '1080p') return height > 720;
-                    return false;
-                });
+                // Find the quality object from the current channel
+                const qualityObj = this.currentChannel.qualities.find(q => q.value === quality);
+                if (!qualityObj) return;
                 
-                if (targetLevel !== -1) {
-                    this.hls.currentLevel = targetLevel;
-                    this.showStatus(`Switched to ${quality}`, 'success');
-                }
+                // Update current quality
+                this.currentQuality = quality;
+                this.updateQualityDisplay();
+                
+                // Load the new stream with the selected quality URL
+                this.loadStream(qualityObj.url);
+                this.showStatus(`Switched to ${quality}`, 'success');
             }
 
             togglePlayPause() {
